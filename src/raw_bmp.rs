@@ -49,8 +49,8 @@ impl<'a> RawBmp<'a> {
         }
         let (_, image_data) = bytes.split_at(header.image_data_start);
 
-        let data_length = if let crate::header::CompressionMethod::Rgb = header.compression_method {
-            // `Header::image_data_len` may be zero or bogus when compression mode is RGB
+        let data_length = if !header.compression_method.is_compressed() {
+            // `Header::image_data_len` may be zero or bogus when the image isn't compressed
             // see `biSizeImage` on https://learn.microsoft.com/en-us/previous-versions/dd183376(v=vs.85)
             // so we should calculate width x height instead.
             let height = header.image_size.height as usize;

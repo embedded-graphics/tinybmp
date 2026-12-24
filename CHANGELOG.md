@@ -13,6 +13,7 @@
 ### Fixed
 
 - [#57](https://github.com/embedded-graphics/tinybmp/pull/57) Fixed RLE4/RLE8 compressed BMP pixel iterator returning only the first row of pixels instead of all pixels.
+- [#54](https://github.com/embedded-graphics/tinybmp/issues/54) Fixed reading of bitfield BMPs with a `BITMAPINFOHEADER`: the color masks after the header are now used and the image size field is ignored.
 
 ## [0.7.0] - 2026-01-14
 
