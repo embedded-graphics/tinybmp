@@ -64,16 +64,15 @@ impl DibHeader {
         let (dib_header_data, colors_used) = try_const!(le_u32(dib_header_data));
         let (dib_header_data, _colors_important) = try_const!(le_u32(dib_header_data));
 
-        let (_dib_header_data, channel_masks) = if header_type.is_at_least(HeaderType::V3)
-            && matches!(compression_method, CompressionMethod::Bitfields)
-        {
+        let is_bitfields = matches!(compression_method, CompressionMethod::Bitfields);
+        let (input, channel_masks) = if is_bitfields && header_type.is_at_least(HeaderType::V3) {
             let (dib_header_data, mask_red) = try_const!(le_u32(dib_header_data));
             let (dib_header_data, mask_green) = try_const!(le_u32(dib_header_data));
             let (dib_header_data, mask_blue) = try_const!(le_u32(dib_header_data));
-            let (dib_header_data, mask_alpha) = try_const!(le_u32(dib_header_data));
+            let (_dib_header_data, mask_alpha) = try_const!(le_u32(dib_header_data));
 
             (
-                dib_header_data,
+                input,
                 Some(ChannelMasks {
                     red: mask_red,
                     green: mask_green,
@@ -81,8 +80,24 @@ impl DibHeader {
                     alpha: mask_alpha,
                 }),
             )
+        } else if is_bitfields {
+            // The `BITMAPINFOHEADER` doesn't include the color masks. They are stored between the
+            // header and the color table and don't contain an alpha mask.
+            let (input, mask_red) = try_const!(le_u32(input));
+            let (input, mask_green) = try_const!(le_u32(input));
+            let (input, mask_blue) = try_const!(le_u32(input));
+
+            (
+                input,
+                Some(ChannelMasks {
+                    red: mask_red,
+                    green: mask_green,
+                    blue: mask_blue,
+                    alpha: 0,
+                }),
+            )
         } else {
-            (dib_header_data, None)
+            (input, None)
         };
 
         let color_table_num_entries = if colors_used == 0 && bpp.bits() < 16 {
